@@ -1,0 +1,27 @@
+[project]
+name = "Stock Returns over the FOMC Cycle"
+description = "FINM 32800 Project 11 replication and extension of Stock Returns over the FOMC Cycle."
+maintainer = "FINM 32800 Project 11 Team"
+contributors = ["FINM 32800 Project 11 Team"]
+os_compatibility = ["Windows", "Linux", "macOS"]
+requires_chartbook = ">=0.4.0"
+
+[scripts]
+build = "doit"
+
+[notebooks]
+
+
+[notebooks.01_example_notebook_interactive]
+name = "Example Notebook Interactive"
+description = "Example notebook for demonstrating how to construct a Chartbook notebook."
+path = "_output/01_example_notebook_interactive.ipynb"
+
+
+
+
+[dataframes]
+
+
+[charts]
+
