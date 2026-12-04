@@ -1,0 +1,2 @@
+# Keep the byte-verified calendar reference identical on Windows and Unix.
+* text=auto eol=lf

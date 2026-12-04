@@ -1,27 +1,158 @@
 [project]
 name = "Stock Returns over the FOMC Cycle"
-description = "FINM 32800 Project 11 replication and extension of Stock Returns over the FOMC Cycle."
+description = "Project 11, Part A: a shared FOMC calendar and independent date-by-date validation."
 maintainer = "FINM 32800 Project 11 Team"
 contributors = ["FINM 32800 Project 11 Team"]
+repo_url = "https://github.com/Jingqi-He/p11_cieslak_morse_vissing-jorgensen_2019"
 os_compatibility = ["Windows", "Linux", "macOS"]
-requires_chartbook = ">=0.4.0"
+requires_chartbook = ">=0.6.0"
+site_dir = "docs_src/site"
+enable_data_download = false
 
 [scripts]
 build = "doit"
+test = "pytest"
 
-[notebooks]
+[files.fed_calendar_pages]
+name = "Federal Reserve source pages"
+path = "_data/raw/fed/*.html"
+sources = ["Federal Reserve Board official meeting records"]
+providers = ["Board of Governors of the Federal Reserve System"]
+provider_links = ["https://www.federalreserve.gov/monetarypolicy/fomc_historical.htm", "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"]
+license = "US federal government public information"
+docs = "Cached official HTML pages. The downloader records original URLs and SHA-256 hashes in _data/raw/source_manifest.json. Historical pages include extra calls, special sessions, and cancelled meetings; these must be classified before choosing cycle anchors."
+description = "Official public source snapshots for calendar construction."
+tags = ["Part A", "Raw source", "Federal Reserve"]
 
+[dataframes.fomc_meetings]
+name = "Clean FOMC event inventory"
+path = "_data/clean/fomc_meetings.parquet"
+date_col = "meeting_end"
+sources = ["file/fed_calendar_pages"]
+providers = ["Federal Reserve Board"]
+provider_links = ["https://www.federalreserve.gov/monetarypolicy/fomc_historical.htm"]
+license = "US federal government calendar facts"
+docs = "One row per official event, retaining start/end dates, original source label/URL, event type, cancelled/future indicators and is_cycle_anchor. Only scheduled, non-cancelled policy meetings reset cycle time. The September 15, 2003 communications session is separately identified using its official agenda. Sources include the prior year and future scheduled meetings for boundary context."
+description = "Classified official meeting and event records."
+pull_method = "Parse cached official historical and current-calendar HTML."
+tags = ["Part A", "Calendar", "Data construction"]
 
-[notebooks.01_example_notebook_interactive]
-name = "Example Notebook Interactive"
-description = "Example notebook for demonstrating how to construct a Chartbook notebook."
-path = "_output/01_example_notebook_interactive.ipynb"
+[dataframes.author_scheduled_meetings]
+name = "Independent author meeting-date reference"
+path = "data_manual/author_scheduled_meetings.csv"
+date_col = "meeting_date"
+sources = ["Cieslak, Morse and Vissing-Jorgensen (2019), published replication supplement"]
+providers = ["Cieslak, Morse and Vissing-Jorgensen"]
+provider_links = ["https://doi.org/10.1111/jofi.12818"]
+license = "Calendar facts only; original supplement retains its own rights"
+docs = "Only scheduled meeting dates are projected from the authors' fomc_data_base.dta where fomc==1. No market returns or vendor columns are included. data_manual/author_reference_provenance.json records archive, code, input and projection hashes and the original complete weekday grid. This reference is independent of the Fed-built event inventory."
+description = "Calendar-only facts from the independent published replication input."
+pull_method = "Select only meeting dates where the published input flag fomc equals one."
+tags = ["Part A", "Calendar", "Validation"]
 
+[dataframes.author_calendar_reference]
+name = "Author cycle-day and week reference"
+path = "_data/clean/author_calendar_reference.parquet"
+date_col = "date"
+sources = ["author_scheduled_meetings"]
+license = "Calendar facts and independently implemented published rules"
+docs = "Separate implementation of the authors' Stata algorithm: set meeting flags to day zero, fill forward at lags 1 through 60, then override leads 1 through 6 with negative day labels. Week bins are -6:-2, -1:3, 4:8, ..., 29:33. No output from the Fed calendar builder feeds this reference."
+description = "Independent reconstruction of published cycle-day and week rules."
+providers = ["Cieslak, Morse and Vissing-Jorgensen"]
+provider_links = ["https://doi.org/10.1111/jofi.12818"]
+pull_method = "Apply the published lag/lead algorithm to the authors meeting flags on their original weekday grid."
+tags = ["Part A", "Calendar", "Validation"]
 
+[dataframes.fomc_calendar_daily]
+name = "Shared daily FOMC calendar"
+path = "_data/clean/fomc_calendar_daily.parquet"
+date_col = "date"
+sources = ["fomc_meetings", "NYSE calendar from pandas-market-calendars"]
+license = "Derived public calendar facts"
+docs_path = "docs_src/dataframes/fomc_calendar_daily.md"
+description = "Shared weekday date key and cycle labels for all downstream project parts."
+providers = ["Project 11 team / Federal Reserve Board"]
+provider_links = ["https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"]
+pull_method = "Build weekday distances from classified scheduled anchors; annotate NYSE closures."
+tags = ["Part A", "Calendar", "Data construction"]
 
+[dataframes.calendar_reconciliation]
+name = "Date-by-date calendar audit"
+path = "_data/clean/calendar_reconciliation.parquet"
+date_col = "date"
+sources = ["fomc_calendar_daily", "author_calendar_reference"]
+license = "Derived calendar validation results"
+docs = "Outer join of all original-sample weekdays before any analysis-window exclusions. Comparable, unmatched-side, day-error, week-error and meeting-flag-error indicators prevent missing dates being silently discarded. Acceptance thresholds were fixed at zero errors and zero unmatched dates in src/calendar_contract.py before the comparison."
+description = "Complete date-by-date outer-join audit against the author reference."
+providers = ["Project 11 team"]
+provider_links = ["https://github.com/Jingqi-He/p11_cieslak_morse_vissing-jorgensen_2019"]
+pull_method = "Outer join independently built original-sample calendars and compare labels exactly."
+tags = ["Part A", "Calendar", "Validation"]
 
-[dataframes]
+[dataframes.calendar_validation_by_year]
+name = "Annual calendar validation table"
+path = "_output/calendar_validation_by_year.csv"
+sources = ["calendar_reconciliation"]
+license = "Project-generated validation results"
+docs = "Counts of source and comparison dates, unmatched dates on each side, mismatched day/week/meeting labels, and exact-match percentage by year. The report's validation table is generated from these counts."
+description = "Annual coverage and exact-agreement diagnostics."
+providers = ["Project 11 team"]
+provider_links = ["https://github.com/Jingqi-He/p11_cieslak_morse_vissing-jorgensen_2019"]
+pull_method = "Aggregate date-by-date audit counts by calendar year."
+tags = ["Part A", "Calendar", "Validation"]
 
+[dataframes.calendar_validation_by_cycle_day]
+name = "Calendar validation by cycle day"
+path = "_output/calendar_validation_by_cycle_day.csv"
+sources = ["calendar_reconciliation"]
+license = "Project-generated validation results"
+docs = "Comparison counts and rates of any day/week/meeting-flag disagreement, grouped by the authors' cycle day. Includes the long-cycle tail before sample exclusions. Zero-error rates should be interpreted alongside the number of dates behind each rate."
+description = "Label mismatch rates with their comparison denominators."
+providers = ["Project 11 team"]
+provider_links = ["https://github.com/Jingqi-He/p11_cieslak_morse_vissing-jorgensen_2019"]
+pull_method = "Aggregate date-by-date audit by author cycle day, retaining sparse tail observations."
+tags = ["Part A", "Calendar", "Validation"]
 
-[charts]
+[charts.figure2_fomc_meeting_timing]
+name = "Figure 2: FOMC meeting timing, 1994-2016"
+description = "Original-sample histogram, one-day frequency bins and final-day meeting convention."
+path = "_output/figure2_fomc_meeting_timing.html"
+dataframe = "fomc_meetings"
+units = "Meeting count"
+tags = ["Part A", "Replication", "Calendar"]
+docs = "Reproduces Figure 2 from official Fed meeting dates. Scheduled completed policy meetings only; the embedded caption records sample counts, source and interpretation."
+frequency = "Irregular"
+observation_period = "Original replication sample or committed START_DATE through END_DATE, as shown in the caption."
+release_lag = "Generated when the pipeline runs."
+release_timing = "On demand from cached public sources."
 
+[charts.figure2_fomc_meeting_timing_updated]
+name = "Updated FOMC meeting timing"
+description = "Meeting-timing distribution through the committed sample end."
+path = "_output/figure2_fomc_meeting_timing_updated.html"
+dataframe = "fomc_meetings"
+units = "Meeting count"
+tags = ["Part A", "Update", "Calendar"]
+docs = "Uses the same one-day-bin convention. Cancelled, unscheduled and future meetings are excluded. This calendar update does not test the persistence of equity returns."
+frequency = "Irregular"
+observation_period = "Original replication sample or committed START_DATE through END_DATE, as shown in the caption."
+release_lag = "Generated when the pipeline runs."
+release_timing = "On demand from cached public sources."
+
+[charts.calendar_validation_by_cycle_day]
+name = "Independent calendar validation"
+description = "Mismatch rates by author cycle day, with comparison denominators."
+path = "_output/calendar_validation_by_cycle_day.html"
+dataframe = "calendar_validation_by_cycle_day"
+units = "Mismatch percent and comparison count"
+tags = ["Part A", "Validation"]
+docs = "The upper panel checks day/week/meeting labels against the independent author reference; the lower panel shows coverage. Unmatched dates are reported separately. All original-sample weekdays enter before analysis-window exclusions."
+frequency = "Irregular"
+observation_period = "Original replication sample or committed START_DATE through END_DATE, as shown in the caption."
+release_lag = "Generated when the pipeline runs."
+release_timing = "On demand from cached public sources."
+
+[notebooks.02_fomc_calendar]
+name = "Part A calendar walkthrough"
+description = "Inspect cleaned data, conventions, edge cases, validation and the shared interface."
+path = "_output/02_fomc_calendar.ipynb"

@@ -233,6 +233,7 @@ vignettes/*.pdf
 *.graphml
 *.gz
 *.ini
+!/pytest.ini
 *.log
 *.out
 *.vrb

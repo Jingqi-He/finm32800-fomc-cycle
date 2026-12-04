@@ -1,0 +1,68 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,graphicx,booktabs,caption,microtype,float}
+\usepackage[hidelinks]{hyperref}
+\input{calendar_report_macros.tex}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\begin{document}
+\begin{center}
+{\Large\bfseries Stock Returns over the FOMC Cycle}\par
+{\large Part A: Calendar Construction and Data Validation}\par
+FINM 32800 Project 11 \quad | \quad Sample frozen through \AnalysisEndDate
+\end{center}
+
+\textbf{Result.} The calendar independently built from Federal Reserve records agrees with the authors' replication calendar on all \ComparedDates\ original-sample weekdays. Day labels, week labels and scheduled-meeting flags have respectively \DayMismatches, \WeekMismatches\ and \AnchorMismatches\ errors; there are \UnmatchedDates\ unmatched dates. The predeclared zero-error validation status is \textbf{\ValidationStatus}.
+
+\section*{1. Calendar construction}
+The original sample is 1994--2016; the update ends on the committed date \AnalysisEndDate. Historical Fed event pages supply the event inventory through 2020; the current official calendar supplies subsequent years. A prior-year record supplies January's previous-cycle context. Every event retains its original source label and URL. Unscheduled meetings, conference calls, notation votes and cancelled meetings remain in the inventory but do not reset cycle time.
+
+The clock counts Monday through Friday, including weekday exchange holidays and extraordinary closures. Day 0 is the last day of a scheduled policy meeting. The six weekdays before the next meeting are assigned days $-6$ through $-1$, overriding the preceding meeting's positive labels. Within days $-6$ through 33, the week is $\lfloor(\mathrm{day}+1)/5\rfloor$, so week 0 spans days $-1$ through 3. Even weeks are 0, 2, 4 and 6. Downstream return scripts must explicitly assign the paper's zero returns on market closures.
+
+The September 15, 2003 communications-practices session is distinguished from the September 16 policy decision by its official agenda. The cancelled March 17--18, 2020 scheduled meeting is retained but is not an anchor; the March 15 emergency meeting is also not an anchor. Dates beyond day 33 retain their day count and an exclusion flag, with a missing paper-week label. Upcoming scheduled meetings can supply premeeting labels, but future meetings do not enter completed-meeting histograms.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figure2_fomc_meeting_timing.pdf}
+\caption{Replication of the paper's Figure 2: timing of the \OriginalMeetings\ scheduled policy meetings in 1994--2016. Frequencies count meeting end dates using one-calendar-day bins starting at zero. Two-day meetings use the second day; unscheduled events and additional non-policy discussions are excluded. The clustering shows the irregular within-year calendar on which cycle construction depends. Source: Federal Reserve official meeting records.}
+\end{figure}
+
+\clearpage
+\section*{2. Independent data validation}
+The reference originates in the published replication supplement for Cieslak, Morse and Vissing-Jorgensen (2019), DOI \href{https://doi.org/10.1111/jofi.12818}{10.1111/jofi.12818}. The Stata input supplies scheduled-meeting flags; the accompanying code constructs cycle labels. A calendar-only projection of those flags, the original weekday-grid limits and content hashes are recorded in the repository. The full vendor input is kept outside Git. A separate implementation of the authors' lag/lead rules generates the reference; the Fed-built calendar never feeds that reference.
+
+An outer join compares all \OriginalWeekdays\ original-sample weekdays before exclusions. The sample contains \OriginalMeetings\ policy meetings and \OriginalExcludedDays\ dates beyond day 33, leaving \OriginalAnalysisDays\ analysis days, matching the paper. Tolerances were fixed before reconciliation at zero label disagreements and zero unmatched dates. Missing dates are reported separately, preventing an inner join from hiding coverage gaps.
+
+\begin{table}[H]
+\centering\footnotesize
+\input{calendar_validation_table.tex}
+\caption{Annual independent reconciliation. All \ComparedDates\ dates are compared, with \DayMismatches\ day errors, \WeekMismatches\ week errors and \AnchorMismatches\ scheduled-meeting-flag errors. $^a$Missing dates sum the observations found on only one side of the outer join. Complete coverage and exact labels support using the calendar downstream; the check does not validate market returns.}
+\end{table}
+
+\textbf{Tests and source exceptions.} Pipeline tests cover two-day and cross-month dates, prior-year context, cycle and week boundaries, holiday counting, cancelled and unscheduled meetings, the 2003 extra session, invalid anchors, duplicate keys and missing dates. The real-data tests enforce the predeclared reconciliation and sample-size criteria. Tests run after data construction in the pipeline and in GitHub Actions.
+
+\textbf{Reproducibility.} PyDoit separates downloading, cleaning, validation, exhibits, notebook execution, reporting and site creation. Dates are committed constants; environment variables configure machine paths. A clean clone downloads public Fed pages and uses the versioned calendar-only author reference. The full original supplement can optionally be hash-verified; some automated clients receive HTTP 403 from Wiley. Changes in source layout fail explicitly and require investigation.
+
+\textbf{Handoff.} Parts B--D should join the shared file on its unique date key. It supplies the cycle meeting date, day, week, market-closure indicators, unmodified meeting distances and analysis-window flags. The team-supplied size extension can use its even-week and week-zero-excluded indicators. Return coverage and portfolio estimates belong to those downstream analyses.
+
+\clearpage
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{calendar_validation_by_cycle_day.pdf}
+\caption{Mismatch rates by author cycle day, with comparison counts below. All \ComparedDates\ weekdays enter, including the sparse long-cycle tail. The error rate is zero at every comparable cycle day; there are \UnmatchedDates\ unmatched dates. Denominators show that late-cycle labels have fewer observations.}
+\end{figure}
+
+\section*{3. Calendar update and handoff}
+Through \AnalysisEndDate, the shared calendar contains \UpdatedWeekdays\ weekdays and \UpdatedMeetings\ completed scheduled policy meetings. There are \UpdatedExcludedDays\ dates outside the paper's window, leaving \UpdatedAnalysisDays\ dates under the same window rule. The excluded tail, including the 2020 cancelled-meeting gap, remains visible in the audit. A calendar update alone does not test whether the equity-return effect persisted.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{figure2_fomc_meeting_timing_updated.pdf}
+\caption{Updated timing distribution, 1994 through \AnalysisEndDate. The histogram contains \UpdatedMeetings\ completed scheduled policy meetings under the original one-day-bin and last-day conventions. Cancelled, unscheduled and future meetings are excluded; the final year can therefore contain fewer completed meetings than a full calendar year.}
+\end{figure}
+
+\end{document}

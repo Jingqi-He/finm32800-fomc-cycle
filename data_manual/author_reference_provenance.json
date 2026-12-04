@@ -1,0 +1,20 @@
+{
+  "article_doi": "10.1111/jofi.12818",
+  "landing_page": "https://onlinelibrary.wiley.com/doi/10.1111/jofi.12818",
+  "supplement_url": "https://onlinelibrary.wiley.com/action/downloadSupplement?doi=10.1111%2Fjofi.12818&file=jofi12818-sup-0002-ReplicationCode.zip",
+  "archive_sha256": "efb8a0e26d46b79e60f70ebd491ae4063138556f4dda5a8f3a935cd9a172023f",
+  "input_member": "Replication Code/fomc_data_base.dta",
+  "input_sha256": "a059a78a3e710e1ca4111903762e1f19ece2e7ad024e4846519ac5d9983f7091",
+  "code_member": "Replication Code/process_final_post_01.do",
+  "code_sha256": "3040ac758724a4fc3d20aef79181a049a65aaceb2a55023b0604927fa725e845",
+  "projection_sha256": "870120b1f6a1569b17e389414bd3b321a9e5e0ca95e51bd1f7518183a249440d",
+  "projection_columns": [
+    "meeting_date"
+  ],
+  "projection_rule": "Select year/month/day where fomc == 1; retain dates only. No return or vendor data.",
+  "author_first_date": "1982-09-27",
+  "author_last_date": "2016-12-30",
+  "author_weekday_rows": 8940,
+  "author_meeting_count": 275,
+  "cycle_rule": "Stata DATA PROCESSING/DEFINITIONS: lag 1..60 from fomc==1, then lead 1..6 overrides to -lead. block bins -6:-2,-1:3,4:8,...,29:33; missing outside these bins."
+}

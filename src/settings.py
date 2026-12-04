@@ -147,9 +147,18 @@ if "STATA_EXE" in cli_vars:
 else:
     defaults["STATA_EXE"] = get_stata_exe()
 
-## Dates
-defaults["START_DATE"] = datetime.strptime("1913-01-01", "%Y-%m-%d")
-defaults["END_DATE"] = datetime.strptime("2024-12-31", "%Y-%m-%d")
+## Committed analysis dates. These never read from .env or the command line.
+START_DATE = "1994-01-01"
+END_DATE = "2026-12-03"
+REPLICATION_START_DATE = "1994-01-01"
+REPLICATION_END_DATE = "2016-12-31"
+ANALYSIS_DATES = {
+    "START_DATE": START_DATE,
+    "END_DATE": END_DATE,
+    "REPLICATION_START_DATE": REPLICATION_START_DATE,
+    "REPLICATION_END_DATE": REPLICATION_END_DATE,
+}
+defaults.update({key: datetime.fromisoformat(value) for key, value in ANALYSIS_DATES.items()})
 
 
 ## File paths
@@ -200,7 +209,11 @@ def config(
     5. Error
     """
 
-    # 1. Command line arguments (highest priority)
+    if var_name in ANALYSIS_DATES:
+        value = defaults[var_name]
+        return cast(value) if cast is not None else value
+
+    # 1. Command line arguments (highest priority, except committed dates)
     if var_name in cli_vars and cli_vars[var_name] is not None:
         value = cli_vars[var_name]
         # Apply cast if provided
