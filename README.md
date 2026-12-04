@@ -103,7 +103,7 @@ must distinguish closure dates from unexplained gaps on market-open dates.
 - Dates beyond day 33 retain their day count and `cycle_week_unbounded`, but
   `cycle_week` is missing and `in_paper_window` is false. Filter this flag before
   comparing even with odd weeks.
-- Upcoming scheduled meetings provide known premeeting context. Future meetings
+- Both adjacent years are loaded to resolve the sample's boundary cycles. Upcoming scheduled meetings provide known premeeting context. Future meetings
   are excluded from completed-meeting histograms.
 
 Full column definitions and join guidance are in
@@ -176,7 +176,9 @@ author meeting-date facts -> independent Stata-rule reference
                     figures/table -> notebook + report + site
 ```
 
-`dodo.py` declares source-file dependencies and generated targets for each stage.
+`dodo.py` declares explicit producer task chains, source-file dependencies and
+generated targets for each stage. Each producer also depends on `dodo.py`, so
+changes to orchestration invalidate existing outputs.
 Cleaning and date labeling live in `src/clean_fomc_calendar.py`; validation is in
 `src/validate_fomc_calendar.py`; exhibit generation is separate.
 
@@ -191,6 +193,14 @@ session, invalid anchors, duplicate/missing dates and fixed sample configuration
 Tests on built real data skip only if data has not yet been built. The required
 pipeline and GitHub Actions first build the public sources, then run all tests,
 including real-data validation. There are no credential-dependent Part A tests.
+
+PR-review regressions also cover environment-root overrides, next-year cycle
+context, concurrent source refreshes, failed calendar-format publication, and
+ChartBook's in-process entry point. Downloads use unique temporary files. Both
+calendar formats are staged before publication; a failed staging operation keeps
+the old generation, while failed publication removes incomplete calendar outputs.
+The site builder calls the pinned ChartBook Python entry point with literal
+arguments and restores its temporary working-directory/environment changes.
 
 ## Extension (team-supplied pitch)
 

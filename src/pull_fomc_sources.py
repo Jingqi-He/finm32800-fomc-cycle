@@ -13,6 +13,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from atomic_io import atomic_write_bytes
 from settings import END_DATE, START_DATE, config
 
 FED_BASE = "https://www.federalreserve.gov/monetarypolicy/"
@@ -23,8 +24,8 @@ AUTHOR_URL = (
 
 
 def fed_sources():
-    """Include a prior year for January's previous-cycle context."""
-    start_year, end_year = int(START_DATE[:4]) - 1, int(END_DATE[:4])
+    """Include both adjacent years to resolve sample-boundary cycle labels."""
+    start_year, end_year = int(START_DATE[:4]) - 1, int(END_DATE[:4]) + 1
     sources = {
         f"fed/{year}.html": f"{FED_BASE}fomchistorical{year}.htm"
         for year in range(start_year, min(end_year, 2020) + 1)
@@ -39,18 +40,17 @@ def download(url, path, refresh=False):
     path = Path(path)
     if path.exists() and path.stat().st_size and not refresh:
         return
-    session = requests.Session()
-    session.mount("https://", HTTPAdapter(max_retries=Retry(total=3, backoff_factor=1)))
-    response = session.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
-    response.raise_for_status()
+    with requests.Session() as session:
+        session.mount(
+            "https://", HTTPAdapter(max_retries=Retry(total=3, backoff_factor=1))
+        )
+        response = session.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
+        response.raise_for_status()
     if not response.content:
         raise ValueError(f"Empty download from {url}")
     if path.suffix == ".zip" and not response.content.startswith(b"PK"):
         raise ValueError(f"Expected a ZIP, received another file from {url}")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_bytes(response.content)
-    temporary.replace(path)
+    atomic_write_bytes(path, response.content)
 
 
 def pull_sources(refresh=False, include_authors=False):
@@ -69,7 +69,9 @@ def pull_sources(refresh=False, include_authors=False):
         }
         for name, url in sources.items()
     ]
-    (raw / "source_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    atomic_write_bytes(
+        raw / "source_manifest.json", (json.dumps(manifest, indent=2) + "\n").encode()
+    )
 
 
 if __name__ == "__main__":

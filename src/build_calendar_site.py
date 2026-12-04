@@ -2,12 +2,34 @@
 
 import os
 import shutil
-import subprocess
 import sys
 import tomllib
+from contextlib import chdir, contextmanager
 from pathlib import Path
 
 from settings import config
+
+
+@contextmanager
+def chartbook_environment():
+    """Scope build-only locale, trust and executable search paths to this call."""
+    updates = {
+        "CHARTBOOK_TRUST": "all",
+        "LC_ALL": "C",
+        "PATH": str(Path(sys.executable).parent)
+        + os.pathsep
+        + os.environ.get("PATH", ""),
+    }
+    previous = {key: os.environ.get(key) for key in updates}
+    os.environ.update(updates)
+    try:
+        yield
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
 
 def build_site():
@@ -33,20 +55,12 @@ def build_site():
             else:
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, destination)
-    env = os.environ.copy()
-    # Scope trust to this reviewed project's build subprocess, not global settings.
-    env["CHARTBOOK_TRUST"] = "all"
-    env["LC_ALL"] = "C"
-    env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
-    executable = Path(sys.executable).parent / (
-        "chartbook.exe" if os.name == "nt" else "chartbook"
-    )
-    subprocess.run(
-        [str(executable), "docs", "build", "-f", "--strict"],
-        cwd=root,
-        env=env,
-        check=True,
-    )
+    # This is the installed console script's entry point, with literal arguments.
+    # No dynamically selected executable and no shell interpolation are involved.
+    with chdir(root), chartbook_environment():
+        from chartbook.cli import main
+
+        main(["docs", "build", "-f", "--strict"], standalone_mode=False)
 
 
 if __name__ == "__main__":

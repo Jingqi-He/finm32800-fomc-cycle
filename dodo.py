@@ -72,7 +72,12 @@ def task_calendar_sources():
     """Download/cache official Fed sources; raw data stays out of Git."""
     return {
         "actions": [script_action("pull_fomc_sources.py")],
-        "file_dep": ["src/pull_fomc_sources.py", "src/settings.py"],
+        "file_dep": [
+            "dodo.py",
+            "src/pull_fomc_sources.py",
+            "src/atomic_io.py",
+            "src/settings.py",
+        ],
         "targets": [*SOURCE_FILES, DATA / "raw/source_manifest.json"],
     }
 
@@ -81,7 +86,10 @@ def task_calendar_clean():
     """Construct the shared calendar independently of the authors' dates."""
     return {
         "actions": [script_action("clean_fomc_calendar.py")],
+        "task_dep": ["calendar_sources"],
         "file_dep": [
+            "dodo.py",
+            "src/atomic_io.py",
             *SOURCE_FILES,
             "src/clean_fomc_calendar.py",
             "src/pull_fomc_sources.py",
@@ -97,7 +105,9 @@ def task_calendar_validation():
     """Reconcile every original-sample date against the independent reference."""
     return {
         "actions": [script_action("validate_fomc_calendar.py")],
+        "task_dep": ["calendar_clean"],
         "file_dep": [
+            "dodo.py",
             *CALENDAR_FILES,
             "src/validate_fomc_calendar.py",
             "src/author_reference.py",
@@ -115,7 +125,9 @@ def task_calendar_exhibits():
     """Create Figure 2, the update, validation table/figure and report inputs."""
     return {
         "actions": [script_action("plot_fomc_calendar.py")],
+        "task_dep": ["calendar_validation"],
         "file_dep": [
+            "dodo.py",
             *VALIDATION_FILES,
             *CALENDAR_FILES,
             "src/plot_fomc_calendar.py",
@@ -130,7 +142,9 @@ def task_calendar_notebook():
     """Execute the version-controlled Jupytext walkthrough."""
     return {
         "actions": [script_action("build_calendar_notebook.py")],
+        "task_dep": ["calendar_exhibits"],
         "file_dep": [
+            "dodo.py",
             *EXHIBIT_FILES,
             *VALIDATION_FILES,
             *CALENDAR_FILES,
@@ -181,7 +195,8 @@ def task_calendar_report():
     """Compile one report containing all Part A exhibits and generated numbers."""
     return {
         "actions": [compile_report],
-        "file_dep": [*EXHIBIT_FILES, "reports/part_a_report.tex"],
+        "task_dep": ["calendar_exhibits"],
+        "file_dep": ["dodo.py", *EXHIBIT_FILES, "reports/part_a_report.tex"],
         "targets": [OUTPUT / "part_a_report.pdf"],
         "clean": True,
     }
@@ -191,7 +206,9 @@ def task_build_chartbook_site():
     """Build the registered Part A data/chart catalog and walkthrough locally."""
     return {
         "actions": [script_action("build_calendar_site.py")],
+        "task_dep": ["calendar_notebook"],
         "file_dep": [
+            "dodo.py",
             *EXHIBIT_FILES,
             *VALIDATION_FILES,
             *CALENDAR_FILES,
@@ -209,6 +226,7 @@ def task_build_chartbook_site():
 def task_run_pytest():
     """Run all unit tests plus validation on the actual built data."""
     return {
+        "task_dep": ["calendar_validation"],
         "actions": [
             [
                 PYTHON,
@@ -219,6 +237,7 @@ def task_run_pytest():
             ]
         ],
         "file_dep": [
+            "dodo.py",
             *CALENDAR_FILES,
             *VALIDATION_FILES,
             "pytest.ini",

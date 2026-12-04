@@ -15,6 +15,7 @@ import pandas as pd
 import pandas_market_calendars as mcal
 from bs4 import BeautifulSoup
 
+from atomic_io import publish_calendar_frames
 from calendar_contract import EVEN_WEEKS, MAX_PAPER_CYCLE_DAY
 from pull_fomc_sources import FED_BASE
 from settings import END_DATE, START_DATE, config
@@ -125,15 +126,17 @@ def load_meeting_events(raw_dir):
     """Combine historical sources with current-year calendar records."""
     raw_dir = Path(raw_dir)
     rows = []
-    for year in range(int(START_DATE[:4]) - 1, min(int(END_DATE[:4]), 2020) + 1):
+    first_year, last_year = int(START_DATE[:4]) - 1, int(END_DATE[:4]) + 1
+    for year in range(first_year, min(last_year, 2020) + 1):
         rows.extend(
             parse_historical_page((raw_dir / "fed" / f"{year}.html").read_bytes(), year)
         )
-    if int(END_DATE[:4]) >= 2021:
+    if last_year >= 2021:
         rows.extend(
             parse_modern_page(
                 (raw_dir / "fed/calendars.html").read_bytes(),
-                last_year=int(END_DATE[:4]),
+                first_year=max(first_year, 2021),
+                last_year=last_year,
             )
         )
     events = (
@@ -141,7 +144,7 @@ def load_meeting_events(raw_dir):
         .sort_values(["meeting_end", "event_type"])
         .reset_index(drop=True)
     )
-    expected_years = set(range(int(START_DATE[:4]) - 1, int(END_DATE[:4]) + 1))
+    expected_years = set(range(first_year, last_year + 1))
     if set(events["meeting_end"].dt.year) != expected_years:
         raise ValueError("Official sources do not cover every requested calendar year")
     if events.duplicated(["meeting_end", "event_type"]).any():
@@ -227,9 +230,9 @@ def clean_calendar():
     output.mkdir(parents=True, exist_ok=True)
     events = load_meeting_events(data_dir / "raw")
     daily = build_cycle_calendar(events)
-    for name, frame in [("fomc_meetings", events), ("fomc_calendar_daily", daily)]:
-        frame.to_csv(clean / f"{name}.csv", index=False, date_format="%Y-%m-%d")
-        frame.to_parquet(clean / f"{name}.parquet", index=False)
+    publish_calendar_frames(
+        {"fomc_meetings": events, "fomc_calendar_daily": daily}, clean
+    )
     print(f"Wrote {len(events)} events and {len(daily)} labelled weekdays.")
 
 
