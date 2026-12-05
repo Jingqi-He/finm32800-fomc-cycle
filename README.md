@@ -235,3 +235,17 @@ Part A build.
 Submit this contribution through a PR reviewed by a teammate, and review a
 teammate's PR, to preserve the rubric's individual-contribution evidence. The
 local implementation does not itself create, review or merge a GitHub PR.
+
+### Part B — Figure 1
+
+Place the [daily Fama/French 3 Factors CSV](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_daily_CSV.zip)
+in `_data/raw/F-F_Research_Data_Factors_daily.csv` (or the corresponding
+directory under your configured `DATA_DIR`). Record the data vintage when
+reporting your results. Run `doit figure1` to build the shared calendar and
+generate the original and updated figures and their underlying CSVs.
+
+Returns are compounded separately for equities and Treasury bills over five
+weekdays starting on the plotted day. Market holidays carry zero returns.
+Post-meeting start dates within six weekdays of the next scheduled meeting are
+excluded from the post-meeting profile. The update shows both the full available
+sample and the separate 2017-onward profile.

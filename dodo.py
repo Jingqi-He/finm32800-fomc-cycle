@@ -266,3 +266,25 @@ def task_part_a():
             "build_chartbook_site",
         ],
     }
+
+
+def task_figure1():
+    """Build the original and updated U.S. equity return profiles."""
+    factors = DATA / "raw/F-F_Research_Data_Factors_daily.csv"
+    return {
+        "actions": [[*script_action("plot_fomc_returns.py"), "--factors", str(factors)]],
+        "task_dep": ["calendar_clean"],
+        "file_dep": [
+            factors,
+            CLEAN / "fomc_calendar_daily.csv",
+            "src/clean_fama_french.py",
+            "src/plot_fomc_returns.py",
+            "src/settings.py",
+        ],
+        "targets": [
+            OUTPUT / f"figure1_fomc_stock_returns{suffix}.{ext}"
+            for suffix in ("", "_updated")
+            for ext in ("csv", "png", "pdf")
+        ],
+        "clean": True,
+    }
