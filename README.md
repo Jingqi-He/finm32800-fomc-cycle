@@ -242,10 +242,11 @@ Place the [daily Fama/French 3 Factors CSV](https://mba.tuck.dartmouth.edu/pages
 in `_data/raw/F-F_Research_Data_Factors_daily.csv` (or the corresponding
 directory under your configured `DATA_DIR`). Record the data vintage when
 reporting your results. Run `doit figure1` to build the shared calendar and
-generate the original and updated figures and their underlying CSVs.
+generate the original and updated figures and their underlying CSVs in
+`_output/figure1/`.
 
 Returns are compounded separately for equities and Treasury bills over five
 weekdays starting on the plotted day. Market holidays carry zero returns.
 Post-meeting start dates within six weekdays of the next scheduled meeting are
 excluded from the post-meeting profile. The update shows both the full available
-sample and the separate 2017-onward profile.
+sample and the separate 2017-onward profile, both capped at September 30, 2026.

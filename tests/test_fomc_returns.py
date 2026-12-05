@@ -33,3 +33,37 @@ def test_profile_filters_nearby_meetings_and_incomplete_sample_windows():
     }, index=dates)
     result = cycle_profile(daily, dates[0], dates[-1])
     assert result.index.tolist() == [-6, 16]
+
+
+def test_cutoff_and_failed_render_keep_published_generation(tmp_path, monkeypatch):
+    import plot_fomc_returns as figure1
+
+    dates = pd.bdate_range("1994-01-03", "2026-10-30")
+    daily = pd.DataFrame({
+        "cycle_day": 0,
+        "days_to_next_scheduled_meeting": 10,
+        "forward_excess_return": 0.01,
+    }, index=dates)
+    source = tmp_path / "calendar.csv"
+    source.write_text("date\n2026-09-30\n")
+    monkeypatch.setattr(figure1, "read_daily_factors", lambda _: None)
+    monkeypatch.setattr(figure1, "five_day_returns", lambda *_: daily)
+
+    def write_marker(staging, original, updated, out_of_sample, end):
+        assert str(end) == "2026-09-30"
+        (staging / "marker").write_text("complete")
+
+    monkeypatch.setattr(figure1, "write_figure_artifacts", write_marker)
+    figure1.build_figures(None, source, tmp_path)
+    published = (tmp_path / "figure1").resolve()
+
+    def fail_render(staging, *_):
+        (staging / "marker").write_text("partial")
+        raise OSError("render failed")
+
+    monkeypatch.setattr(figure1, "write_figure_artifacts", fail_render)
+    with pytest.raises(OSError, match="render failed"):
+        figure1.build_figures(None, source, tmp_path)
+    assert (tmp_path / "figure1").resolve() == published
+    assert (published / "marker").read_text() == "complete"
+    assert list(tmp_path.glob(".figure1-*")) == [published]

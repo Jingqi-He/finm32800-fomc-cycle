@@ -25,12 +25,10 @@ def atomic_write_bytes(path, content):
 
 
 def publish_calendar_frames(frames, directory):
-    """Stage every CSV/Parquet pair before replacing any existing generation.
+    """Stage every format and replace each file without removing its old path.
 
-    A failed staging step leaves the old generation intact. Before publication,
-    remove the old formats; a stopped publication can expose missing new files,
-    but cannot leave an old Parquet beside a new CSV. A raised publication error
-    removes the incomplete generation so doit rebuilds its missing targets.
+    Publish CSVs after Parquet so CSV readers can keep using the old snapshot
+    while Parquet files are being published.
     """
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
@@ -47,12 +45,5 @@ def publish_calendar_frames(frames, directory):
                 lineterminator="\n",
             )
             frame.to_parquet(staging / f"{name}.parquet", index=False)
-        try:
-            for target in targets:
-                target.unlink(missing_ok=True)
-            for target in targets:
-                (staging / target.name).replace(target)
-        except BaseException:
-            for target in targets:
-                target.unlink(missing_ok=True)
-            raise
+        for target in sorted(targets, key=lambda path: path.suffix == ".csv"):
+            (staging / target.name).replace(target)

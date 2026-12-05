@@ -2,12 +2,14 @@
 
 from argparse import ArgumentParser
 from pathlib import Path
+from shutil import rmtree
+from tempfile import mkdtemp
 
 import matplotlib.pyplot as plt
 import pandas as pd
 
 from clean_fama_french import read_daily_factors
-from settings import END_DATE, REPLICATION_END_DATE, REPLICATION_START_DATE, config
+from settings import END_DATE, FIGURE1_UPDATE_END_DATE, REPLICATION_END_DATE, REPLICATION_START_DATE, config
 
 
 def five_day_returns(factors, calendar):
@@ -49,13 +51,26 @@ def build_figures(factors_path, calendar_path, output):
     daily = five_day_returns(factors, calendar)
     output.mkdir(parents=True, exist_ok=True)
     update_start = (pd.Timestamp(REPLICATION_END_DATE) + pd.Timedelta(days=1)).date()
-    end = min(pd.Timestamp(END_DATE), daily.index.max()).date()
+    end = min(pd.Timestamp(END_DATE), pd.Timestamp(FIGURE1_UPDATE_END_DATE), daily.index.max()).date()
     original = cycle_profile(daily, REPLICATION_START_DATE, REPLICATION_END_DATE)
     updated = cycle_profile(daily, REPLICATION_START_DATE, end)
     out_of_sample = cycle_profile(daily, update_start, end)
     if original.empty or out_of_sample.empty:
         raise ValueError("The inputs must cover the replication and update periods")
 
+    generation = Path(mkdtemp(dir=output, prefix=".figure1-"))
+    staged_link = generation / "publish"
+    try:
+        write_figure_artifacts(generation, original, updated, out_of_sample, end)
+        staged_link.symlink_to(generation.name, target_is_directory=True)
+        staged_link.replace(output / "figure1")
+    except Exception:
+        rmtree(generation)
+        raise
+
+
+def write_figure_artifacts(staging, original, updated, out_of_sample, end):
+    """Render all six artifacts before switching the published directory."""
     for stem, series in (
         ("figure1_fomc_stock_returns", {"1994–2016": original}),
         ("figure1_fomc_stock_returns_updated", {
@@ -64,7 +79,7 @@ def build_figures(factors_path, calendar_path, output):
             f"2017 through {end}": out_of_sample,
         }),
     ):
-        pd.concat(series, names=["sample", "cycle_day"]).to_csv(output / f"{stem}.csv")
+        pd.concat(series, names=["sample", "cycle_day"]).to_csv(staging / f"{stem}.csv")
         fig, ax = plt.subplots(figsize=(8, 4.5), layout="constrained")
         for label, profile in series.items():
             for left, right in ((-6, -1), (0, 33)):
@@ -76,8 +91,8 @@ def build_figures(factors_path, calendar_path, output):
         ax.set(xlabel="FOMC cycle day (weekends excluded)",
                ylabel="Mean five-day equity excess return (%)")
         ax.legend(frameon=False)
-        fig.savefig(output / f"{stem}.png", dpi=150)
-        fig.savefig(output / f"{stem}.pdf")
+        fig.savefig(staging / f"{stem}.png", dpi=150)
+        fig.savefig(staging / f"{stem}.pdf")
         plt.close(fig)
 
 

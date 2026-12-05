@@ -275,6 +275,7 @@ def task_figure1():
         "actions": [[*script_action("plot_fomc_returns.py"), "--factors", str(factors)]],
         "task_dep": ["calendar_clean"],
         "file_dep": [
+            "dodo.py",
             factors,
             CLEAN / "fomc_calendar_daily.csv",
             "src/clean_fama_french.py",
@@ -282,7 +283,7 @@ def task_figure1():
             "src/settings.py",
         ],
         "targets": [
-            OUTPUT / f"figure1_fomc_stock_returns{suffix}.{ext}"
+            OUTPUT / "figure1" / f"figure1_fomc_stock_returns{suffix}.{ext}"
             for suffix in ("", "_updated")
             for ext in ("csv", "png", "pdf")
         ],

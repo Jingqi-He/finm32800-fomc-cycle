@@ -153,7 +153,7 @@ def test_staging_failure_keeps_both_old_calendar_formats(tmp_path, monkeypatch):
     assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
 
 
-def test_publication_failure_removes_incomplete_calendar_generation(
+def test_publication_failure_keeps_existing_calendar_readable(
     tmp_path, monkeypatch
 ):
     old = pd.DataFrame({"value": [1]})
@@ -168,8 +168,8 @@ def test_publication_failure_removes_incomplete_calendar_generation(
     monkeypatch.setattr(Path, "replace", broken_replace)
     with pytest.raises(OSError, match="simulated"):
         publish_calendar_frames({"calendar": pd.DataFrame({"value": [2]})}, tmp_path)
-    assert not (tmp_path / "calendar.csv").exists()
-    assert not (tmp_path / "calendar.parquet").exists()
+    pd.testing.assert_frame_equal(pd.read_csv(tmp_path / "calendar.csv"), old)
+    pd.testing.assert_frame_equal(pd.read_parquet(tmp_path / "calendar.parquet"), old)
 
 
 def test_site_stages_external_paths_and_uses_in_process_entrypoint(
