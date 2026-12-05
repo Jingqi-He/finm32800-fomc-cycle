@@ -1,5 +1,6 @@
 # Dependencies for Stock Returns over the FOMC Cycle
 # Install with: pip install -r requirements.txt
+-r requirements-part-a.txt
 
 # Core dependencies (always included)
 colorama

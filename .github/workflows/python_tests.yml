@@ -1,32 +1,18 @@
-name: Python application test
+name: Part A calendar tests
 
 on: [push, pull_request]
 
 jobs:
-  build:
+  calendar-tests:
     runs-on: ubuntu-latest
-
     steps:
-    - uses: actions/checkout@v4
-    - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.10'
-    - name: Cache Python environment
-      id: cache-python-env
-      uses: actions/cache@v3
-      with:
-        path: .venv
-        key: ${{ runner.os }}-venv-${{ hashFiles('**/requirements.txt', '**/.python-version') }}
-        restore-keys: |
-          ${{ runner.os }}-venv-
-    - name: Install Python environment
-      if: steps.cache-python-env.outputs.cache-hit != 'true'
-      run: |
-        python -m venv .venv
-        source .venv/bin/activate
-        pip install -r requirements.txt
-    - name: Test with pytest
-      run: |
-        source .venv/bin/activate
-        pytest
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-part-a.txt
+      - name: Install tested Part A dependencies
+        run: python -m pip install -r requirements-part-a.txt
+      - name: Build official data, independent validation, exhibits and tests
+        run: python -m doit part_a_data

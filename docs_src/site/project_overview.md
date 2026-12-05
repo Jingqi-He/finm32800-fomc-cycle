@@ -1,29 +1,23 @@
-# Project Overview
+# Project overview
 
-## Stock Returns over the FOMC Cycle
+Part A builds the shared FOMC calendar from Federal Reserve meeting records,
+replicates Figure 2, extends the calendar through the committed sample end, and
+reconciles cycle-day, week and meeting labels against the authors' published
+replication materials.
 
-FINM 32800 Project 11 replication and extension of Stock Returns over the FOMC Cycle.
+Start with **Part A calendar walkthrough** under Notebooks. The Pipeline Dataframes
+catalog traces the official event inventory to the shared calendar, and the
+independent author reference to the date-by-date reconciliation. The chart catalog
+contains Figure 2, its update and the validation figure. Each exhibit's caption
+reports the check, its outcome and what it establishes.
 
-| Section | Description |
-|---------|-------------|
-| Goals | Project objectives and success criteria |
-| Data Sources | Description of datasets and how they are obtained |
-| Methodology | Approach, methods, and implementation details |
+The local PDF report is generated at `_output/part_a_report.pdf`. The repository's
+README explains the one-command build and shared data contract. Parts B-D and the
+small-versus-large-cap extension can build on this calendar.
 
 ```{toctree}
 :maxdepth: 1
-:caption: Project Details
-
-project_overview/goals
 project_overview/data_sources
+project_overview/goals
 project_overview/methodology
 ```
-
-## To-Do
-
-- [ ] Define project goals and success criteria
-- [ ] Set up data pipeline and validate outputs
-- [ ] Explore and document datasets
-- [ ] Build initial charts and notebooks
-- [ ] Write up findings
-- [x] Initialize project from template
