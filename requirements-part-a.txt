@@ -16,3 +16,4 @@ pyarrow==26.0.1
 pytest==9.2.0
 python-decouple==3.8
 requests==2.34.2
+filelock==3.20.3

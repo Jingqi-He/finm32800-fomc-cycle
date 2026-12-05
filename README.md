@@ -249,4 +249,7 @@ Returns are compounded separately for equities and Treasury bills over five
 weekdays starting on the plotted day. Market holidays carry zero returns.
 Post-meeting start dates within six weekdays of the next scheduled meeting are
 excluded from the post-meeting profile. The update shows both the full available
-sample and the separate 2017-onward profile, both capped at September 30, 2026.
+sample and the separate 2017-onward profile, both capped at September 30, 2026. The build checks that all 40 original
+cycle days are present and compares the four published even-week starting
+returns to a fixed tolerance of 1 basis point. The shared Parquet calendar
+is the default input for both Figure 1 and the ChartBook daily calendar.

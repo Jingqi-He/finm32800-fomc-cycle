@@ -161,7 +161,7 @@ def test_publication_failure_keeps_existing_calendar_readable(
     original_replace = Path.replace
 
     def broken_replace(source, destination):
-        if Path(destination).name == "calendar.parquet":
+        if Path(destination).name == "calendar.csv" and Path(source).parent.name.startswith(".calendar-stage-"):
             raise OSError("simulated publication failure")
         return original_replace(source, destination)
 

@@ -2,12 +2,12 @@
 
 from argparse import ArgumentParser
 from pathlib import Path
-from shutil import rmtree
-from tempfile import mkdtemp
+from tempfile import TemporaryDirectory
 
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from atomic_io import publish_staged_files
 from clean_fama_french import read_daily_factors
 from settings import END_DATE, FIGURE1_UPDATE_END_DATE, REPLICATION_END_DATE, REPLICATION_START_DATE, config
 
@@ -44,10 +44,30 @@ def cycle_profile(daily, start, end):
     return profile.loc[profile["observations"].gt(0)]
 
 
+# Figure 1 discussion in the paper, expressed as decimal returns.
+PAPER_RETURNS = {-1: 0.0057, 9: 0.0033, 19: 0.0046, 29: 0.0060}
+# One basis point allows for published rounding and factor-data revisions.
+REPLICATION_TOLERANCE = 0.0001
+
+
+def validate_paper_profile(profile):
+    """Check coverage and the four published even-week start estimates."""
+    if set(profile.index) != set(range(-6, 34)):
+        raise ValueError("Figure 1 replication must cover all 40 cycle days")
+    reference = pd.Series(PAPER_RETURNS)
+    differences = (profile["mean_return"].reindex(reference.index) - reference).abs()
+    failures = differences[~differences.le(REPLICATION_TOLERANCE)]
+    if not failures.empty:
+        raise ValueError(f"Figure 1 replication exceeds 1 bp at cycle days {failures.index.tolist()}")
+
+
 def build_figures(factors_path, calendar_path, output):
     """Write the original and updated profiles and their plotted data."""
     factors = read_daily_factors(factors_path)
-    calendar = pd.read_csv(calendar_path, parse_dates=["date"])
+    calendar = (
+        pd.read_parquet(calendar_path) if calendar_path.suffix == ".parquet"
+        else pd.read_csv(calendar_path, parse_dates=["date"])
+    )
     daily = five_day_returns(factors, calendar)
     output.mkdir(parents=True, exist_ok=True)
     update_start = (pd.Timestamp(REPLICATION_END_DATE) + pd.Timedelta(days=1)).date()
@@ -58,19 +78,15 @@ def build_figures(factors_path, calendar_path, output):
     if original.empty or out_of_sample.empty:
         raise ValueError("The inputs must cover the replication and update periods")
 
-    generation = Path(mkdtemp(dir=output, prefix=".figure1-"))
-    staged_link = generation / "publish"
-    try:
-        write_figure_artifacts(generation, original, updated, out_of_sample, end)
-        staged_link.symlink_to(generation.name, target_is_directory=True)
-        staged_link.replace(output / "figure1")
-    except Exception:
-        rmtree(generation)
-        raise
+    validate_paper_profile(original)
+    with TemporaryDirectory(dir=output, prefix=".figure1-") as temporary:
+        staging = Path(temporary)
+        write_figure_artifacts(staging, original, updated, out_of_sample, end)
+        publish_staged_files(staging, output / "figure1", sorted(p.name for p in staging.iterdir()))
 
 
 def write_figure_artifacts(staging, original, updated, out_of_sample, end):
-    """Render all six artifacts before switching the published directory."""
+    """Render all six artifacts before publication."""
     for stem, series in (
         ("figure1_fomc_stock_returns", {"1994–2016": original}),
         ("figure1_fomc_stock_returns_updated", {
@@ -99,7 +115,7 @@ def write_figure_artifacts(staging, original, updated, out_of_sample, end):
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--factors", type=Path, required=True)
-    parser.add_argument("--calendar", type=Path, default=config("DATA_DIR") / "clean/fomc_calendar_daily.csv")
+    parser.add_argument("--calendar", type=Path, default=config("DATA_DIR") / "clean/fomc_calendar_daily.parquet")
     parser.add_argument("--output", type=Path, default=config("OUTPUT_DIR"))
     args = parser.parse_args()
     build_figures(args.factors, args.calendar, args.output)

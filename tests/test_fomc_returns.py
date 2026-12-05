@@ -48,6 +48,7 @@ def test_cutoff_and_failed_render_keep_published_generation(tmp_path, monkeypatc
     source.write_text("date\n2026-09-30\n")
     monkeypatch.setattr(figure1, "read_daily_factors", lambda _: None)
     monkeypatch.setattr(figure1, "five_day_returns", lambda *_: daily)
+    monkeypatch.setattr(figure1, "validate_paper_profile", lambda _: None)
 
     def write_marker(staging, original, updated, out_of_sample, end):
         assert str(end) == "2026-09-30"
@@ -66,4 +67,15 @@ def test_cutoff_and_failed_render_keep_published_generation(tmp_path, monkeypatc
         figure1.build_figures(None, source, tmp_path)
     assert (tmp_path / "figure1").resolve() == published
     assert (published / "marker").read_text() == "complete"
-    assert list(tmp_path.glob(".figure1-*")) == [published]
+    assert not list(tmp_path.glob(".figure1-*"))
+
+
+def test_published_figure1_benchmark():
+    from plot_fomc_returns import validate_paper_profile
+
+    profile = pd.DataFrame({"mean_return": 0.0}, index=range(-6, 34))
+    profile.loc[[-1, 9, 19, 29], "mean_return"] = [0.00576, 0.00331, 0.00465, 0.00598]
+    validate_paper_profile(profile)
+    profile.loc[29, "mean_return"] = 0.0058
+    with pytest.raises(ValueError, match="29"):
+        validate_paper_profile(profile)

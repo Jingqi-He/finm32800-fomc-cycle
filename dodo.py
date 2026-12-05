@@ -277,7 +277,8 @@ def task_figure1():
         "file_dep": [
             "dodo.py",
             factors,
-            CLEAN / "fomc_calendar_daily.csv",
+            CLEAN / "fomc_calendar_daily.parquet",
+            "src/atomic_io.py",
             "src/clean_fama_french.py",
             "src/plot_fomc_returns.py",
             "src/settings.py",
