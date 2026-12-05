@@ -43,6 +43,4 @@ notebook
 
 # Documentation/notebook rendering dependencies
 chartbook>=0.4.0
-
-
-
+filelock==3.20.3

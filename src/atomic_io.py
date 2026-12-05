@@ -1,8 +1,11 @@
 """Publish complete cached bytes and calendar-format generations safely."""
 
 import os
+from shutil import copy2
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
+
+from filelock import FileLock
 
 
 def atomic_write_bytes(path, content):
@@ -25,12 +28,9 @@ def atomic_write_bytes(path, content):
 
 
 def publish_calendar_frames(frames, directory):
-    """Stage every CSV/Parquet pair before replacing any existing generation.
+    """Stage every format and replace each file without removing its old path.
 
-    A failed staging step leaves the old generation intact. Before publication,
-    remove the old formats; a stopped publication can expose missing new files,
-    but cannot leave an old Parquet beside a new CSV. A raised publication error
-    removes the incomplete generation so doit rebuilds its missing targets.
+    Restore the prior formats if a replacement raises.
     """
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
@@ -47,12 +47,28 @@ def publish_calendar_frames(frames, directory):
                 lineterminator="\n",
             )
             frame.to_parquet(staging / f"{name}.parquet", index=False)
-        try:
-            for target in targets:
-                target.unlink(missing_ok=True)
-            for target in targets:
-                (staging / target.name).replace(target)
-        except BaseException:
-            for target in targets:
-                target.unlink(missing_ok=True)
-            raise
+        publish_staged_files(staging, directory, [target.name for target in sorted(targets, key=lambda path: path.suffix == ".csv")])
+
+
+def publish_staged_files(staging, directory, names):
+    """Serialize publishers and restore the previous files on replacement failure."""
+    directory.mkdir(parents=True, exist_ok=True)
+    with FileLock(str(directory / ".publish.lock")):
+        with TemporaryDirectory(dir=directory, prefix=".publish-backup-") as temporary:
+            backup = Path(temporary)
+            for name in names:
+                if (directory / name).exists():
+                    copy2(directory / name, backup / name)
+            published = []
+            try:
+                for name in names:
+                    (staging / name).replace(directory / name)
+                    published.append(name)
+            except BaseException:
+                for name in reversed(published):
+                    previous = backup / name
+                    if previous.exists():
+                        previous.replace(directory / name)
+                    else:
+                        (directory / name).unlink()
+                raise
